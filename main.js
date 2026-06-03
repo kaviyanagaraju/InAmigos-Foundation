@@ -41,7 +41,8 @@ class App {
 
         this.household = new HouseholdMap(this.mainContentContainer, {
             onAddMember: (name) => this.handleAddMember(name),
-            onResolveDuplicate: (group) => this.handleResolveDuplicate(group)
+            onResolveDuplicate: (group) => this.handleResolveDuplicate(group),
+            onDeleteMember: (id) => this.handleDeleteMember(id)
         });
 
         this.audit = new CostPerUseAudit(this.mainContentContainer, {
@@ -180,6 +181,20 @@ class App {
             `Linked profile "${name}". Optimization checks extended to their expenses.`,
             'success'
         );
+        this.renderActiveView();
+    }
+
+    handleDeleteMember(id) {
+        const member = this.state.members.find(m => m.id === id);
+        db.deleteMember(id);
+        this.state = db.getState();
+        if (member) {
+            Toast.show(
+                'Household Member Unlinked',
+                `Unlinked profile "${member.name}" and removed all their tracked expenses.`,
+                'info'
+            );
+        }
         this.renderActiveView();
     }
 

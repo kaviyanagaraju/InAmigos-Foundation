@@ -69,7 +69,10 @@ export class HouseholdMap {
                         </div>
                     </div>
                 </div>
-                ${m.isMe ? '<span style="font-size: 0.75rem; color: var(--color-cyan); font-weight: 600;">Account Owner</span>' : ''}
+                ${m.isMe ? 
+                    '<span style="font-size: 0.75rem; color: var(--color-cyan); font-weight: 600;">Account Owner</span>' : 
+                    `<button class="btn-icon btn-delete-member" data-id="${m.id}" title="Remove member" style="color: var(--color-red); padding: 4px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;">${getUIIcon('trash')}</button>`
+                }
             </div>
         `).join('');
 
@@ -180,10 +183,10 @@ export class HouseholdMap {
             </div>
         `;
 
-        this.bindEvents(duplicates);
+        this.bindEvents(duplicates, members);
     }
 
-    bindEvents(duplicates) {
+    bindEvents(duplicates, members) {
         // Add member form submit
         const addMemberForm = this.container.querySelector('#add-member-form');
         if (addMemberForm) {
@@ -204,6 +207,17 @@ export class HouseholdMap {
                 const group = duplicates.find(d => d.type === groupType);
                 if (group) {
                     this.callbacks.onResolveDuplicate(group);
+                }
+            });
+        });
+
+        // Delete member click handler
+        this.container.querySelectorAll('.btn-delete-member').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const member = members.find(m => m.id === id);
+                if (member && confirm(`Are you sure you want to remove ${member.name} and all their linked subscriptions?`)) {
+                    this.callbacks.onDeleteMember(id);
                 }
             });
         });

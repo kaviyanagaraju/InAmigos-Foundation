@@ -16,7 +16,7 @@ export const SUBSCRIPTION_PRESETS = [
     { id: 'gym', name: 'Gym Membership', defaultCost: 1500, type: 'subscription', icon: 'gym', cancelUrl: 'https://www.planetfitness.com/about-planet-fitness/customer-service/cancel-membership' }
 ];
 
-const LOCAL_STORAGE_KEY = 'sub_subtract_db_v1';
+const LOCAL_STORAGE_KEY = 'sub_subtract_db_v2';
 
 // Initial default state loaded on first launch to make the application immediately interactive
 const DEFAULT_STATE = {
@@ -26,8 +26,7 @@ const DEFAULT_STATE = {
     
     // Household members
     members: [
-        { id: 'member-1', name: 'You (Owner)', isMe: true },
-        { id: 'member-2', name: 'Sarah', isMe: false }
+        { id: 'member-1', name: 'You (Owner)', isMe: true }
     ],
 
     // Subscriptions inventory (mix of active monthly and trials) — costs in INR
@@ -45,18 +44,6 @@ const DEFAULT_STATE = {
             createdAt: new Date('2026-05-01T10:00:00').getTime()
         },
         {
-            id: 'item-2',
-            name: 'Netflix Standard',
-            icon: 'netflix',
-            cost: 499,
-            billingDay: 12,
-            paymentMethod: 'Sarah\'s Mastercard',
-            ownerId: 'member-2',
-            type: 'subscription',
-            cancelUrl: 'https://www.netflix.com/cancelplan',
-            createdAt: new Date('2026-05-05T12:00:00').getTime()
-        },
-        {
             id: 'item-3',
             name: 'Spotify Premium',
             icon: 'spotify',
@@ -67,18 +54,6 @@ const DEFAULT_STATE = {
             type: 'subscription',
             cancelUrl: 'https://www.spotify.com/account/subscription/cancel/',
             createdAt: new Date('2026-04-15T09:00:00').getTime()
-        },
-        {
-            id: 'item-4',
-            name: 'Spotify Premium',
-            icon: 'spotify',
-            cost: 119,
-            billingDay: 18,
-            paymentMethod: 'Sarah\'s Mastercard',
-            ownerId: 'member-2',
-            type: 'subscription',
-            cancelUrl: 'https://www.spotify.com/account/subscription/cancel/',
-            createdAt: new Date('2026-05-02T14:00:00').getTime()
         },
         {
             id: 'item-5',
@@ -130,11 +105,11 @@ const DEFAULT_STATE = {
         {
             id: 'alert-1',
             type: 'email',
-            itemId: 'item-2',
-            itemName: 'Netflix Standard',
+            itemId: 'item-1',
+            itemName: 'Netflix Premium',
             subject: 'Sentinel Warning: Subscription Renewal in 24 Hours',
-            body: `Hi Sarah,\n\nThis is your Sub-Subtract Sentinel Alert. Your subscription for Netflix Standard will auto-renew tomorrow, June 12th. You will be charged ₹499.\n\nIf you no longer use this service, you can cancel it directly here: https://www.netflix.com/cancelplan\n\nThanks,\nSub-Subtract Sentinel`,
-            timestamp: new Date('2026-05-11T12:00:00').getTime(),
+            body: `Hi,\n\nThis is your Sub-Subtract Sentinel Alert. Your subscription for Netflix Premium will auto-renew tomorrow, June 15th. You will be charged ₹649.\n\nIf you no longer use this service, you can cancel it directly here: https://www.netflix.com/cancelplan\n\nThanks,\nSub-Subtract Sentinel`,
+            timestamp: new Date('2026-05-14T12:00:00').getTime(),
             read: true
         }
     ],
@@ -226,6 +201,22 @@ export function addMember(name) {
     state.members.push(newMember);
     saveState();
     return newMember;
+}
+
+export function deleteMember(memberId) {
+    const member = state.members.find(m => m.id === memberId);
+    if (!member || member.isMe) return;
+
+    state.members = state.members.filter(m => m.id !== memberId);
+    // Delete subscriptions owned by this member
+    const memberItems = state.items.filter(item => item.ownerId === memberId);
+    const memberItemIds = memberItems.map(item => item.id);
+    state.items = state.items.filter(item => item.ownerId !== memberId);
+    
+    // Clean up usage logs for these items
+    state.usageLogs = state.usageLogs.filter(log => !memberItemIds.includes(log.itemId));
+    
+    saveState();
 }
 
 export function logUsage(itemId, timestamp) {
